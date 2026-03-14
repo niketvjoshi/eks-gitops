@@ -1,0 +1,51 @@
+###############################################################################
+# envs/production/python-app-values.yaml
+# Production overrides for python-app
+###############################################################################
+
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/python-app
+  tag: "latest"          # Jenkins updates this field on every build
+
+replicaCount: 3
+
+strategy:
+  type: canary
+  canary:
+    steps:
+      - setWeight: 10
+      - pause: {duration: 1m}
+      - setWeight: 30
+      - pause: {duration: 1m}
+      - setWeight: 60
+      - pause: {duration: 1m}
+      - setWeight: 100
+    maxSurge: "25%"
+    maxUnavailable: 0
+
+resources:
+  requests:
+    cpu: "200m"
+    memory: "256Mi"
+  limits:
+    cpu: "1"
+    memory: "512Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  host: python-app.production.example.com
+
+env:
+  - name: APP_ENV
+    value: production
+  - name: PORT
+    value: "8000"
+  - name: WORKERS
+    value: "4"
+  - name: LOG_LEVEL
+    value: "warning"

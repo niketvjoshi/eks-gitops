@@ -1,0 +1,43 @@
+###############################################################################
+# envs/production/golang-app-values.yaml
+# Production overrides for golang-app
+###############################################################################
+
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/golang-app
+  tag: "latest"          # Jenkins updates this field on every build
+
+replicaCount: 3
+
+strategy:
+  type: bluegreen
+  bluegreen:
+    autoPromotionEnabled: false   # always require manual promotion in prod
+    scaleDownDelaySeconds: 60
+    previewReplicaCount: 2        # run full replica count for preview in prod
+
+resources:
+  requests:
+    cpu: "200m"
+    memory: "128Mi"
+  limits:
+    cpu: "1"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  host: golang-app.production.example.com
+  previewHost: golang-app-preview.production.example.com
+
+env:
+  - name: GIN_MODE
+    value: release
+  - name: PORT
+    value: "8080"
+  - name: LOG_LEVEL
+    value: "warn"

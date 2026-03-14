@@ -1,0 +1,47 @@
+{{- if .Values.apps.nodejs_app.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nodejs-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app: nodejs-app
+    team: platform
+spec:
+  project: {{ .Values.global.project }}
+
+  source:
+    repoURL: {{ .Values.global.repoURL }}
+    targetRevision: {{ .Values.global.targetRevision }}
+    path: charts/nodejs-app
+    helm:
+      valueFiles:
+        - ../../{{ .Values.apps.nodejs_app.valuesFile }}
+
+  destination:
+    server: {{ .Values.global.server }}
+    namespace: {{ .Values.apps.nodejs_app.namespace }}
+
+  syncPolicy:
+    automated:
+      prune: {{ .Values.global.syncPolicy.automated.prune }}
+      selfHeal: {{ .Values.global.syncPolicy.automated.selfHeal }}
+    syncOptions:
+      {{- range .Values.global.syncPolicy.syncOptions }}
+      - {{ . }}
+      {{- end }}
+    retry:
+      limit: {{ .Values.global.syncPolicy.retry.limit }}
+      backoff:
+        duration: {{ .Values.global.syncPolicy.retry.backoff.duration }}
+        factor: {{ .Values.global.syncPolicy.retry.backoff.factor }}
+        maxDuration: {{ .Values.global.syncPolicy.retry.backoff.maxDuration }}
+
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Rollout
+      jsonPointers:
+        - /spec/replicas
+{{- end }}

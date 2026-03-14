@@ -1,0 +1,39 @@
+global:
+  repoURL: https://github.com/niketvjoshi/eks-gitops
+  targetRevision: HEAD
+  server: https://kubernetes.default.svc
+  project: my-apps
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+apps:
+  nodejs_app:
+    enabled: true
+    namespace: nodejs-app
+    valuesFile: envs/production/nodejs-app-values.yaml
+    strategy: canary
+
+  golang_app:
+    enabled: true
+    namespace: golang-app
+    valuesFile: envs/production/golang-app-values.yaml
+    strategy: bluegreen
+
+  python_app:
+    enabled: true
+    namespace: python-app
+    valuesFile: envs/production/python-app-values.yaml
+    strategy: canary

@@ -1,0 +1,42 @@
+###############################################################################
+# envs/staging/golang-app-values.yaml
+###############################################################################
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/golang-app
+  tag: "latest"
+
+replicaCount: 1
+
+strategy:
+  type: bluegreen
+  bluegreen:
+    autoPromotionEnabled: true    # auto promote in staging
+    autoPromotionSeconds: 30
+    scaleDownDelaySeconds: 15
+    previewReplicaCount: 1
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "64Mi"
+  limits:
+    cpu: "500m"
+    memory: "128Mi"
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+ingress:
+  host: golang-app.staging.example.com
+  previewHost: golang-app-preview.staging.example.com
+
+env:
+  - name: GIN_MODE
+    value: debug
+  - name: PORT
+    value: "8080"
+  - name: LOG_LEVEL
+    value: "debug"

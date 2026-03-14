@@ -1,0 +1,37 @@
+###############################################################################
+# nodejs-app — AnalysisTemplate
+# Checks success rate of canary pods before promoting
+# Uses Prometheus metrics (from CloudWatch or Prometheus adapter)
+###############################################################################
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ .Values.app.name }}-success-rate
+  namespace: {{ .Values.app.namespace }}
+spec:
+  args:
+    - name: service-name
+
+  metrics:
+    - name: success-rate
+      # Run every 30s, require 3 consecutive successes
+      interval: 30s
+      count: 3
+      successCondition: result[0] >= 0.95    # 95% success rate threshold
+      failureLimit: 1                         # abort after 1 failure
+
+      provider:
+        prometheus:
+          address: http://prometheus-server.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              rate(http_requests_total{
+                service="{{`{{args.service-name}}`}}",
+                status=~"2.."
+              }[2m])
+            ) /
+            sum(
+              rate(http_requests_total{
+                service="{{`{{args.service-name}}`}}"
+              }[2m])
+            )

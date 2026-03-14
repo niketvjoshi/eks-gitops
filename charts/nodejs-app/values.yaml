@@ -1,0 +1,89 @@
+###############################################################################
+# nodejs-app — Default Values
+# Override per environment in envs/production/nodejs-app-values.yaml
+###############################################################################
+
+app:
+  name: nodejs-app
+  namespace: nodejs-app
+
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/nodejs-app
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+service:
+  port: 3000
+  targetPort: 3000
+  protocol: TCP
+
+# Canary strategy config — used in rollout.yaml
+strategy:
+  type: canary                  # canary or bluegreen
+  canary:
+    steps:
+      - setWeight: 20           # send 20% traffic to canary
+      - pause: {duration: 30s}  # wait 30s — analyse metrics
+      - setWeight: 50
+      - pause: {duration: 30s}
+      - setWeight: 80
+      - pause: {duration: 30s}
+      # setWeight: 100 is implicit at the end
+    maxSurge: "25%"
+    maxUnavailable: 0
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: nodejs-app
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+  host: nodejs-app.example.com
+  path: /
+  pathType: Prefix
+
+env:
+  - name: NODE_ENV
+    value: production
+  - name: PORT
+    value: "3000"
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  initialDelaySeconds: 5
+  periodSeconds: 5

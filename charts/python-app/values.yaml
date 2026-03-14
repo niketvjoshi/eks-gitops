@@ -1,0 +1,88 @@
+###############################################################################
+# python-app — Default Values
+###############################################################################
+
+app:
+  name: python-app
+  namespace: python-app
+
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/python-app
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+service:
+  port: 8000
+  targetPort: 8000
+  protocol: TCP
+
+strategy:
+  type: canary
+  canary:
+    steps:
+      - setWeight: 20
+      - pause: {duration: 30s}
+      - setWeight: 50
+      - pause: {duration: 30s}
+      - setWeight: 80
+      - pause: {duration: 30s}
+    maxSurge: "25%"
+    maxUnavailable: 0
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: python-app
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+  host: python-app.example.com
+  path: /
+  pathType: Prefix
+
+env:
+  - name: APP_ENV
+    value: production
+  - name: PORT
+    value: "8000"
+  - name: WORKERS
+    value: "2"
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 10
+  periodSeconds: 5

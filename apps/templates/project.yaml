@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: my-apps
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Project for NodeJS, Golang and Python sample apps"
+
+  sourceRepos:
+    - https://github.com/niketvjoshi/eks-gitops   # update with your repo
+
+  destinations:
+    - namespace: nodejs-app
+      server: https://kubernetes.default.svc
+    - namespace: golang-app
+      server: https://kubernetes.default.svc
+    - namespace: python-app
+      server: https://kubernetes.default.svc
+
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+
+  namespaceResourceWhitelist:
+    - group: "argoproj.io"
+      kind: Rollout
+    - group: "argoproj.io"
+      kind: AnalysisTemplate
+    - group: "apps"
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: ConfigMap
+    - group: "networking.k8s.io"
+      kind: Ingress
+    - group: "autoscaling"
+      kind: HorizontalPodAutoscaler
+    - group: "policy"
+      kind: PodDisruptionBudget
+
+  roles:
+    - name: developer
+      policies:
+        - p, proj:my-apps:developer, applications, get,  my-apps/*, allow
+        - p, proj:my-apps:developer, applications, sync, my-apps/*, allow
+    - name: admin
+      policies:
+        - p, proj:my-apps:admin, applications, *, my-apps/*, allow
+
+  # Block auto-sync during peak hours (10:30PM - 2:30AM IST)
+  syncWindows:
+    - kind: deny
+      schedule: "0 17 * * *"
+      duration: 4h
+      applications:
+        - "*"
+      manualSync: true

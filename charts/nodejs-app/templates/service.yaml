@@ -1,0 +1,20 @@
+###############################################################################
+# nodejs-app — Stable Service
+# Receives 100% production traffic during rollout
+###############################################################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.app.name }}-stable
+  namespace: {{ .Values.app.namespace }}
+  labels:
+    app: {{ .Values.app.name }}
+    role: stable
+spec:
+  selector:
+    app: {{ .Values.app.name }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort }}
+      protocol: {{ .Values.service.protocol }}

@@ -1,0 +1,44 @@
+###############################################################################
+# envs/staging/python-app-values.yaml
+###############################################################################
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/python-app
+  tag: "latest"
+
+replicaCount: 1
+
+strategy:
+  type: canary
+  canary:
+    steps:
+      - setWeight: 50
+      - pause: {duration: 30s}
+    maxSurge: "50%"
+    maxUnavailable: 0
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+ingress:
+  host: python-app.staging.example.com
+
+env:
+  - name: APP_ENV
+    value: staging
+  - name: PORT
+    value: "8000"
+  - name: WORKERS
+    value: "1"
+  - name: LOG_LEVEL
+    value: "debug"

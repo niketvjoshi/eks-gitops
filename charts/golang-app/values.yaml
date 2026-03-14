@@ -1,0 +1,85 @@
+###############################################################################
+# golang-app — Default Values
+###############################################################################
+
+app:
+  name: golang-app
+  namespace: golang-app
+
+image:
+  repository: 196549506578.dkr.ecr.ap-south-1.amazonaws.com/golang-app
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+service:
+  port: 8080
+  targetPort: 8080
+  protocol: TCP
+
+# Blue/Green strategy config
+strategy:
+  type: bluegreen
+  bluegreen:
+    # Automatically promote after preview looks good
+    autoPromotionEnabled: false     # false = manual promotion required
+    autoPromotionSeconds: 60        # if true, promote after 60s
+    scaleDownDelaySeconds: 30       # keep old (blue) pods for 30s after promotion
+    previewReplicaCount: 1          # run only 1 preview pod to save cost
+    maxUnavailable: 0
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "64Mi"
+  limits:
+    cpu: "500m"
+    memory: "128Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: golang-app
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+  host: golang-app.example.com
+  previewHost: golang-app-preview.example.com
+  path: /
+  pathType: Prefix
+
+env:
+  - name: GIN_MODE
+    value: release
+  - name: PORT
+    value: "8080"
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5
